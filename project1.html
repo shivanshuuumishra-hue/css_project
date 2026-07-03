@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdant — Grow a room that grows with you</title>
+<meta name="description" content="Healthy houseplants made simple. Learn the essentials of light, water and warmth.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --forest-deep: #101f18;
+    --forest: #17291f;
+    --cream: #f7f3e8;
+    --paper: #fffdf8;
+    --mist: #d9d2c0;
+    --gold: #d4a655;
+    --gold-soft: rgba(212,166,85,0.14);
+    --terracotta: #c06a45;
+    --terracotta-soft: rgba(192,106,69,0.13);
+    --blue: #4c8aa8;
+    --blue-soft: rgba(76,138,168,0.13);
+    --sage: #9fb79c;
+    --ink: #17291f;
+    --sub: #5c6b5d;
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+
+  *{ margin:0; padding:0; box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    font-family: 'Inter', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  a{ text-decoration:none; color:inherit; }
+  img,svg{ display:block; max-width:100%; }
+
+  ::selection{ background: var(--gold-soft); color: var(--forest-deep); }
+
+  a:focus-visible,
+  button:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  body::before{
+    content:"";
+    position: fixed;
+    inset:0;
+    pointer-events:none;
+    opacity: 0.04;
+    z-index: 50;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ================= REVEAL ANIMATION ================= */
+  .reveal{
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity .8s var(--ease), transform .8s var(--ease);
+  }
+  .reveal.in-view{ opacity: 1; transform: translateY(0); }
+  .reveal-1{ transition-delay: .05s; }
+  .reveal-2{ transition-delay: .16s; }
+  .reveal-3{ transition-delay: .27s; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+    .reveal{ opacity:1; transform:none; }
+  }
+
+  
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 22px 64px;
+    background: rgba(247,243,232,0.92);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top:0;
+    z-index: 200;
+    border-bottom: 1px solid rgba(23,41,31,0.08);
+    transition: box-shadow .3s ease, padding .3s ease;
+  }
+  header.scrolled{
+    box-shadow: 0 10px 30px -20px rgba(16,32,26,0.35);
+    padding: 16px 64px;
+  }
+
+  .logo{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-family:'Fraunces', serif;
+    font-size:1.35rem;
+    font-weight:600;
+    letter-spacing: -0.01em;
+  }
+
+  nav ul{
+    display:flex;
+    gap:38px;
+    list-style:none;
+    font-size:0.9rem;
+  }
+
+  nav a{
+    position: relative;
+    padding-bottom: 3px;
+    opacity: 0.85;
+    transition: opacity .25s ease;
+  }
+  nav a::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform .35s ease;
+  }
+  nav a:hover{ opacity: 1; }
+  nav a:hover::after{ transform: scaleX(1); transform-origin: left; }
+
+  .menu-btn{
+    display:none;
+    width: 40px; height: 40px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    z-index: 210;
+  }
+  .menu-btn span{
+    display:block;
+    width: 22px; height: 2px;
+    background: var(--ink);
+    margin: 5px auto;
+    transition: transform .3s ease, opacity .3s ease;
+  }
+  .menu-btn.open span:nth-child(1){ transform: translateY(7px) rotate(45deg); }
+  .menu-btn.open span:nth-child(2){ opacity: 0; }
+  .menu-btn.open span:nth-child(3){ transform: translateY(-7px) rotate(-45deg); }
+
+  
+  .hero{
+    position: relative;
+    background:
+      radial-gradient(ellipse 700px 420px at 80% 10%, rgba(212,166,85,0.14), transparent 60%),
+      radial-gradient(ellipse 900px 600px at 10% 100%, rgba(76,138,168,0.10), transparent 60%),
+      linear-gradient(180deg, var(--forest-deep), var(--forest) 80%);
+    color: var(--cream);
+    overflow: hidden;
+  }
+
+  .vine-wrap{
+    position:absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .vine-wrap svg{ width:100%; height:100%; }
+  .vine-path{
+    fill:none;
+    stroke: var(--sage);
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-dasharray: 1400;
+    stroke-dashoffset: 1400;
+    animation: draw 3s ease forwards 0.2s;
+  }
+  @keyframes draw{ to{ stroke-dashoffset: 0; } }
+
+  .hero-inner{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 90px 64px 110px;
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 60px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-text{ max-width: 520px; }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    font-size: 0.7rem;
+    color: var(--gold);
+    margin-bottom: 24px;
+    font-weight: 600;
+    opacity: 0;
+    animation: fadeUp .7s ease forwards 0.1s;
+  }
+  .eyebrow .dot{ width:5px; height:5px; border-radius:50%; background: var(--gold); flex-shrink:0; }
+
+  .hero-text h1{
+    font-family:'Fraunces', serif;
+    font-weight: 500;
+    font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+    line-height: 1.14;
+    letter-spacing: -0.015em;
+    margin-bottom: 22px;
+    opacity: 0;
+    animation: fadeUp .8s ease forwards 0.22s;
+  }
+  .hero-text h1 em{ font-style: italic; font-weight: 500; color: var(--gold); }
+
+  .hero-text > p{
+    color: var(--mist);
+    font-size: 1.03rem;
+    line-height: 1.65;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp .8s ease forwards 0.34s;
+  }
+
+  .btn-row{
+    display:flex;
+    align-items:center;
+    gap: 22px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp .8s ease forwards 0.46s;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap: 10px;
+    background: var(--gold);
+    color: var(--forest-deep);
+    padding: 15px 30px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+  .btn:hover{ transform: translateY(-2px); box-shadow: 0 14px 28px -12px rgba(212,166,85,0.5); }
+  .btn i{ transition: transform .3s ease; }
+  .btn:hover i{ transform: translateX(4px); }
+
+  .btn-ghost{
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--cream);
+    border-bottom: 1px solid rgba(247,243,232,0.4);
+    padding-bottom: 3px;
+    transition: border-color .3s ease, opacity .3s ease;
+  }
+  .btn-ghost:hover{ border-color: var(--gold); color: var(--gold); }
+
+  .facts{
+    display:flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp .8s ease forwards 0.58s;
+  }
+  .fact{
+    display:flex;
+    align-items:center;
+    gap: 9px;
+    font-size: 0.85rem;
+    color: var(--mist);
+  }
+  .fact i{ color: var(--gold); font-size: 0.85rem; }
+
+  @keyframes fadeUp{ from{ opacity:0; transform: translateY(14px);} to{ opacity:1; transform: translateY(0);} }
+
+  .hero-art{
+    flex-shrink: 0;
+    width: 340px;
+    height: 380px;
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 0.3s;
+  }
+  .hero-art svg{ filter: drop-shadow(0 30px 40px rgba(0,0,0,0.35)); }
+
+  /* ================= FEATURES ================= */
+  .features{
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 120px 32px 100px;
+    text-align:center;
+  }
+
+  .section-eyebrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    font-size: 0.72rem;
+    color: var(--sub);
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+  .section-eyebrow::before, .section-eyebrow::after{
+    content:""; width: 28px; height:1px; background: var(--mist);
+  }
+
+  .features h2{
+    font-family:'Fraunces', serif;
+    font-weight: 500;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    color: var(--forest-deep);
+    margin-bottom: 60px;
+  }
+
+  .cards{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+    text-align:left;
+  }
+
+  .card{
+    background: var(--paper);
+    border-radius: 24px;
+    padding: 40px 34px 36px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 18px 40px -24px rgba(16,32,26,0.35), 0 2px 8px rgba(16,32,26,0.06);
+    transition: transform .4s var(--ease), box-shadow .4s ease;
+  }
+  .card:hover{ transform: translateY(-8px); box-shadow: 0 30px 50px -20px rgba(16,32,26,0.3); }
+
+  .card::before{
+    content:"";
+    position:absolute; top:-40%; right:-40%;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: var(--accent-soft);
+    opacity: 0.6;
+    transition: transform .5s ease;
+    z-index: 0;
+  }
+  .card:hover::before{ transform: scale(1.25); }
+
+  .card-content{ position: relative; z-index: 1; }
+
+  .card.light{ --accent: var(--gold); --accent-soft: var(--gold-soft); }
+  .card.water{ --accent: var(--blue); --accent-soft: var(--blue-soft); }
+  .card.warmth{ --accent: var(--terracotta); --accent-soft: var(--terracotta-soft); }
+
+  .icon{
+    width:54px; height:54px; border-radius: 16px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom: 24px;
+    background: var(--accent-soft);
+    transition: transform .4s cubic-bezier(.3,.8,.3,1.4);
+  }
+  .card:hover .icon{ transform: scale(1.08) rotate(-6deg); }
+  .icon i{ font-size: 22px; color: var(--accent); }
+
+  .tag{
+    font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin-bottom: 10px; display:block;
+  }
+
+  .card h3{
+    font-family:'Fraunces', serif; font-weight: 600; font-size: 1.4rem;
+    margin-bottom: 14px; color: var(--ink);
+  }
+
+  .card p{ font-size: 0.97rem; color: var(--sub); }
+  .card strong{ color: var(--ink); font-weight: 600; border-bottom: 1.5px solid var(--accent); }
+
+  /* ================= SCHEDULE ================= */
+  .schedule-wrap{ max-width: 1080px; margin: 0 auto; padding: 0 32px 130px; }
+
+  .schedule{
+    background: linear-gradient(160deg, var(--forest-deep), var(--forest));
+    color: var(--cream);
+    border-radius: 28px;
+    padding: 64px 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .schedule::before{
+    content:"";
+    position:absolute; width: 420px; height: 420px; border-radius: 50%;
+    background: rgba(212,166,85,0.08);
+    top:-200px; right:-160px;
+  }
+
+  .schedule-head{ text-align:center; margin-bottom: 44px; position: relative; z-index:1; }
+  .schedule-head h2{
+    font-family:'Fraunces', serif; font-weight: 500;
+    font-size: clamp(1.8rem, 3.4vw, 2.4rem); margin-bottom: 12px;
+  }
+  .schedule-head p{ color: var(--mist); font-size: 0.98rem; }
+
+  .table-scroll{ overflow-x: auto; position: relative; z-index: 1; }
+
+  table{
+    width:100%;
+    min-width: 520px;
+    border-collapse: collapse;
+  }
+
+  thead th{
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--gold);
+    text-align:left;
+    padding: 0 20px 16px;
+    border-bottom: 1px solid rgba(247,243,232,0.15);
+    white-space: nowrap;
+  }
+
+  tbody td{
+    padding: 20px;
+    font-size: 0.95rem;
+    border-bottom: 1px solid rgba(247,243,232,0.08);
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td{ border-bottom: none; }
+  tbody tr{ transition: background .3s ease; }
+  tbody tr:hover td{ background: rgba(247,243,232,0.04); }
+
+  .plant-name{ font-family:'Fraunces', serif; font-weight: 600; font-size: 1.02rem; }
+
+  .pill{
+    display:inline-block;
+    padding: 5px 14px;
+    border-radius: 50px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .pill.easy{ background: rgba(159,183,156,0.18); color: #b9d1b6; }
+  .pill.medium{ background: var(--gold-soft); color: var(--gold); }
+  .pill.hard{ background: var(--terracotta-soft); color: #e2957a; }
+
+  .table-note td{
+    font-style: italic;
+    color: var(--mist);
+    text-align:center;
+    padding-top: 24px;
+    font-size: 0.88rem;
+    border-bottom: none;
+    white-space: normal;
+  }
+
+  /* ================= FOOTER ================= */
+  footer{
+    background: var(--forest-deep);
+    color: var(--cream);
+    text-align:center;
+    padding: 80px 20px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  footer::before{
+    content:""; position:absolute; width:480px; height:480px; border-radius:50%;
+    background: rgba(247,243,232,0.03); top:-260px; right:-220px;
+  }
+  footer::after{
+    content:""; position:absolute; width:340px; height:340px; border-radius:50%;
+    background: rgba(247,243,232,0.03); bottom:-180px; left:-150px;
+  }
+
+  .footer-inner{ position: relative; z-index: 1; }
+
+  footer .logo{ justify-content:center; margin-bottom: 18px; font-size: 1.5rem; }
+
+  footer p.tag-line{
+    max-width: 460px; margin: 0 auto 30px;
+    color: var(--mist); font-size: 0.98rem;
+  }
+
+  .social{ display:flex; justify-content:center; gap: 16px; margin-bottom: 40px; }
+  .social a{
+    width: 42px; height: 42px; border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(247,243,232,0.06);
+    transition: transform .3s ease, background .3s ease, color .3s ease;
+  }
+  .social a:hover{ transform: translateY(-4px); background: var(--gold); color: var(--forest-deep); }
+
+  .copy{
+    font-size: 0.8rem;
+    color: var(--mist);
+    opacity: 0.6;
+    padding-top: 28px;
+    border-top: 1px solid rgba(247,243,232,0.08);
+  }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 900px){
+    header{ padding: 18px 24px; }
+    header.scrolled{ padding: 14px 24px; }
+
+    .menu-btn{ display:block; }
+
+    nav{
+      position: fixed;
+      top: 0; right: 0;
+      width: min(78vw, 320px);
+      height: 100vh;
+      background: var(--forest-deep);
+      transform: translateX(100%);
+      transition: transform .4s var(--ease);
+      z-index: 205;
+      display:flex;
+      align-items:center;
+    }
+    nav.open{ transform: translateX(0); }
+
+    nav ul{
+      flex-direction: column;
+      gap: 30px;
+      width: 100%;
+      padding: 0 40px;
+      font-size: 1.1rem;
+    }
+    nav ul a{ color: var(--cream); }
+
+    .overlay{
+      position: fixed; inset:0;
+      background: rgba(16,32,26,0.4);
+      opacity:0; pointer-events:none;
+      transition: opacity .3s ease;
+      z-index: 199;
+    }
+    .overlay.show{ opacity:1; pointer-events:auto; }
+
+    .hero-inner{ flex-direction: column-reverse; padding: 56px 24px 64px; text-align:center; }
+    .hero-text{ max-width: 100%; }
+    .eyebrow{ justify-content:center; }
+    .btn-row{ justify-content:center; }
+    .facts{ justify-content:center; }
+    .hero-art{ width: 260px; height: 300px; }
+
+    .cards{ grid-template-columns: 1fr; }
+    .features{ padding: 90px 24px 70px; }
+
+    .schedule{ padding: 40px 22px; }
+    .schedule-wrap{ padding: 0 20px 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay"></div>
+
+<header id="siteHeader">
+  <div class="logo">
+    <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+      <path d="M16 29C16 29 5 24 5 13.5C5 7.5 10 3 16 3C22 3 27 7.5 27 13.5C27 24 16 29 16 29Z" fill="#c06a45"/>
+      <path d="M16 25C16 25 9 20.5 9 13.5C9 9.5 12 7 16 7" stroke="#f7f3e8" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+    </svg>
+    Verdant
+  </div>
+
+  <nav id="siteNav">
+    <ul>
+      <li><a href="#">Care</a></li>
+      <li><a href="#schedule">Schedule</a></li>
+      <li><a href="#">Journal</a></li>
+      <li><a href="#">Join</a></li>
+    </ul>
+  </nav>
+
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<div class="hero">
+  <div class="vine-wrap">
+    <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice">
+      <path class="vine-path" d="M-20 60 C 200 10, 320 160, 520 100 S 900 20, 1220 90" />
+      <path class="vine-path" style="animation-delay:.5s" d="M-20 440 C 220 400, 320 480, 540 440 S 900 380, 1220 440" />
+    </svg>
+  </div>
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="dot"></span>Plant care, simplified</p>
+      <h1>Grow a room that <em>grows</em> with you.</h1>
+      <p>Healthy houseplants made simple. Learn the few habits that keep almost anything green — and thriving — no green thumb required.</p>
+      <div class="btn-row">
+        <a href="#essentials" class="btn">Learn the basics <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="#schedule" class="btn-ghost">See the watering guide</a>
+      </div>
+      <div class="facts">
+        <span class="fact"><i class="fa-solid fa-seedling"></i> Beginner friendly</span>
+        <span class="fact"><i class="fa-solid fa-clock"></i> 5-minute routines</span>
+        <span class="fact"><i class="fa-solid fa-leaf"></i> Works for most houseplants</span>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <svg viewBox="0 0 340 380" fill="none">
+        <ellipse cx="170" cy="340" rx="110" ry="18" fill="rgba(212,166,85,0.08)"/>
+        <path d="M110 300 L130 380 L210 380 L230 300 Z" fill="#c06a45"/>
+        <rect x="105" y="288" width="130" height="18" rx="6" fill="#a65636"/>
+        <path d="M170 288 C170 200 170 150 170 90" stroke="#9fb79c" stroke-width="6" stroke-linecap="round"/>
+        <path d="M170 200 C 130 190, 100 150, 100 110 C 150 110, 175 150, 170 200 Z" fill="#d4a655"/>
+        <path d="M170 230 C 210 220, 245 185, 250 145 C 195 145, 168 185, 170 230 Z" fill="#17291f"/>
+        <path d="M170 150 C 140 140, 118 110, 118 78 C 155 80, 172 112, 170 150 Z" fill="#9fb79c"/>
+        <path d="M170 130 C 200 122, 222 95, 225 65 C 190 66, 170 94, 170 130 Z" fill="#c06a45" opacity="0.85"/>
+        <circle cx="170" cy="72" r="7" fill="#d4a655"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<section class="features" id="essentials">
+  <p class="section-eyebrow reveal">The Essentials</p>
+  <h2 class="reveal">Three things every plant asks for</h2>
+
+  <div class="cards">
+    <div class="card light reveal reveal-1">
+      <div class="card-content">
+        <div class="icon"><i class="fa-solid fa-sun"></i></div>
+        <span class="tag">01 · Light</span>
+        <h3>Find its window</h3>
+        <p>Most houseplants love <strong>bright, indirect</strong> light. A spot near a window that never gets harsh midday sun is the sweet spot.</p>
+      </div>
+    </div>
+
+    <div class="card water reveal reveal-2">
+      <div class="card-content">
+        <div class="icon"><i class="fa-solid fa-droplet"></i></div>
+        <span class="tag">02 · Water</span>
+        <h3>Check before you pour</h3>
+        <p>Feel the top inch of soil. Dry? Water deeply until it drains. Still damp? Wait — <strong>overwatering</strong> is the most common mistake.</p>
+      </div>
+    </div>
+
+    <div class="card warmth reveal reveal-3">
+      <div class="card-content">
+        <div class="icon"><i class="fa-solid fa-temperature-half"></i></div>
+        <span class="tag">03 · Warmth</span>
+        <h3>Keep it steady</h3>
+        <p>Aim for <strong>18–26°C</strong> and keep plants away from cold drafts and heating vents. Steady beats dramatic, always.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="schedule-wrap" id="schedule">
+  <div class="schedule reveal">
+    <div class="schedule-head">
+      <h2>A simple watering schedule</h2>
+      <p>Approximate watering interval by plant type — spring through summer</p>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Plant</th>
+            <th>Light needs</th>
+            <th>Water every</th>
+            <th>Difficulty</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="plant-name">Snake Plant</td>
+            <td>Low – bright</td>
+            <td>2–3 weeks</td>
+            <td><span class="pill easy">Easy</span></td>
+          </tr>
+          <tr>
+            <td class="plant-name">Pothos</td>
+            <td>Medium</td>
+            <td>7–10 days</td>
+            <td><span class="pill easy">Easy</span></td>
+          </tr>
+          <tr>
+            <td class="plant-name">Monstera</td>
+            <td>Bright indirect</td>
+            <td>7 days</td>
+            <td><span class="pill medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td class="plant-name">Fiddle Leaf Fig</td>
+            <td>Bright indirect</td>
+            <td>5–10 days</td>
+            <td><span class="pill hard">Hard</span></td>
+          </tr>
+          <tr class="table-note">
+            <td colspan="4">Reduce watering during winter, when growth naturally slows.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <path d="M16 29C16 29 5 24 5 13.5C5 7.5 10 3 16 3C22 3 27 7.5 27 13.5C27 24 16 29 16 29Z" fill="#d4a655"/>
+        <path d="M16 25C16 25 9 20.5 9 13.5C9 9.5 12 7 16 7" stroke="#101f18" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      </svg>
+      Verdant
+    </div>
+    <p class="tag-line">Helping people care for plants with simple, beautiful guides — one leaf at a time.</p>
+    <div class="social">
+      <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+      <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+      <a href="#" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
+      <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+    </div>
+    <p class="copy">© 2026 Verdant. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+  // Header shadow on scroll
+  const header = document.getElementById('siteHeader');
+  window.addEventListener('scroll', () => {
+    header.classList.toggle('scrolled', window.scrollY > 10);
+  }, { passive: true });
+
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('menuBtn');
+  const nav = document.getElementById('siteNav');
+  const overlay = document.getElementById('overlay');
+
+  function closeMenu(){
+    menuBtn.classList.remove('open');
+    nav.classList.remove('open');
+    overlay.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  menuBtn.addEventListener('click', () => {
+    const isOpen = nav.classList.toggle('open');
+    menuBtn.classList.toggle('open', isOpen);
+    overlay.classList.toggle('show', isOpen);
+    menuBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+  overlay.addEventListener('click', closeMenu);
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('in-view'));
+  }
+</script>
+
+</body>
+</html>
